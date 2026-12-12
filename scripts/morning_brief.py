@@ -15,6 +15,8 @@ def fmt_usd(value: float | int | None) -> str:
     if value is None:
         return "-"
     abs_val = abs(value)
+    if abs_val >= 1_000_000_000:
+        return f"${value / 1_000_000_000:.2f}B"
     if abs_val >= 1_000_000:
         return f"${value / 1_000_000:.2f}M"
     if abs_val >= 1_000:
@@ -27,36 +29,29 @@ def summarize_ticker(client: Client, symbol: str) -> None:
 
     flow = client.options.flow(symbol=symbol, limit=5)
     rows = flow.get("data") or []
-    print("Top recent options flow:")
+    print("Recent options orders:")
     for row in rows[:5]:
         print(
             f"  {row.get('time', '')[:19]}  {str(row.get('type', '')).upper():4} "
-            f"${row.get('strike', '')} exp {row.get('expiration', '')}  "
-            f"side={row.get('side', '-')}  prem={fmt_usd(row.get('premium_usd'))}"
+            f"${row.get('strike', '')} exp {row.get('expiry', '')}  "
+            f"side={row.get('side') or '-'}  prem={fmt_usd(row.get('premium_usd'))}"
         )
 
     gamma = client.options.exposure(symbol=symbol, greek="gamma")
-    gdata = gamma.get("data") or {}
-    if isinstance(gdata, dict):
-        print(
-            "Dealer gamma:",
-            f"flip={gdata.get('gamma_flip', '-')}",
-            f"call_wall={gdata.get('call_wall', '-')}",
-            f"put_wall={gdata.get('put_wall', '-')}",
-        )
+    levels = (gamma.get("data") or {}).get("levels") or {}
+    print("Dealer gamma:", " ".join(
+        f"{key}={levels[key] if levels.get(key) is not None else '-'}"
+        for key in ("flip", "call_wall", "put_wall")
+    ))
 
-    dp = client.darkpool.prints(symbol=symbol, limit=3)
-    drows = dp.get("data") or []
-    print("Recent ranked dark pool prints:")
-    for row in drows[:3]:
-        print(
-            f"  {row.get('time', '')[:19]}  price=${row.get('price', '')}  "
-            f"size={row.get('size', '')}  val={fmt_usd(row.get('value_usd'))}"
-        )
+    dp = client.darkpool.levels(symbol=symbol, window=20, limit=3)
+    print("Top dark pool levels over 20 sessions:")
+    for row in dp.get("data") or []:
+        print(f"  ${row['price']:,.2f}  notional={fmt_usd(row['notional_usd'])}  blocks={row['prints']}")
 
 
 def main() -> None:
-    tickers = [arg.upper() for arg in sys.argv[1:]] or ["NVDA", "SPY"]
+    tickers = [arg.upper() for arg in sys.argv[1:]] or ["NVDA"]
     client = Client()  # reads TRADYTICS_API_KEY
     for ticker in tickers:
         summarize_ticker(client, ticker)

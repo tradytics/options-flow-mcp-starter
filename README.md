@@ -20,14 +20,14 @@ claude mcp add --transport http tradytics https://tradytics.com/mcp
 npx skills add tradytics/skills
 
 # Python SDK
-pip install tradytics
+python -m pip install -U tradytics
 ```
 
 ## What is inside
 
 - **Workspace MCP configs**: [`.cursor/mcp.json`](.cursor/mcp.json) and [`.mcp.json`](.mcp.json) pre-wired to `https://tradytics.com/mcp`, ready to clone and open.
 - **Desk workflow prompts**: copy-paste prompts in [`prompts/`](prompts/) for morning briefings, single-ticker institutional tape checks, 0DTE dealer gamma, and prediction-market vs options comparisons.
-- **Python starter scripts**: zero-dependency scripts in [`scripts/`](scripts/) using `pip install tradytics` to summarize flow, dealer gamma and dark pools or stream new prints live.
+- **Python starter scripts**: scripts in [`scripts/`](scripts/) using `python -m pip install -U tradytics` to summarize flow, dealer gamma and dark pools or stream aggregated orders over [Server-Sent Events](https://tradytics.com/docs/streaming).
 
 ## 60-second setup
 
@@ -43,21 +43,23 @@ pip install tradytics
 | Prompt | What it builds |
 | :--- | :--- |
 | [`prompts/morning-briefing.md`](prompts/morning-briefing.md) | Index snapshot, overnight stock perpetuals, options flow leaders, SPY/QQQ dealer gamma flip and walls, and today's catalysts |
-| [`prompts/ticker-deep-dive.md`](prompts/ticker-deep-dive.md) | Single-stock institutional tape note: options flow, dealer gamma/vanna/charm, ranked dark pool levels, expected move, and filings |
+| [`prompts/ticker-deep-dive.md`](prompts/ticker-deep-dive.md) | Single-stock institutional tape note: options flow, dealer gamma/vanna/charm, dark pool levels by notional, expected move, and filings |
 | [`prompts/0dte-gamma-check.md`](prompts/0dte-gamma-check.md) | Intraday SPY / SPX / QQQ dealer positioning, gamma flip, call/put walls, and net flow divergence |
 | [`prompts/event-odds-vs-options.md`](prompts/event-odds-vs-options.md) | Kalshi and Polymarket finance probabilities alongside options implied moves for macro releases and earnings |
 
 ## Python starter scripts
 
-Get a key at [tradytics.com/developer/keys](https://tradytics.com/developer/keys) and run:
+Use Python 3.10 or later and the Tradytics SDK 0.15.0 or later. Create a [key](https://tradytics.com/developer/keys?utm_source=github&utm_medium=readme&utm_campaign=options-flow-mcp-starter) with the options and darkpool scopes. The brief makes three calls per ticker. Start with one ticker on the free plan.
 
 ```bash
-pip install tradytics
+python -m pip install -U tradytics
 export TRADYTICS_API_KEY="tdy_..."
 
-python scripts/morning_brief.py NVDA SPY
-python scripts/stream_flow.py --min-premium 250000
+python scripts/morning_brief.py NVDA
+python scripts/stream_flow.py --symbol NVDA --min-premium 250000
 ```
+
+The stream waits for new orders. Remove `--symbol NVDA` to watch all symbols. The script applies the minimum premium locally.
 
 ## More
 

@@ -1,4 +1,4 @@
-"""Stream new options flow prints with the official Tradytics Python client.
+"""Stream live aggregated options orders with the official Tradytics Python client.
 
 Usage:
     export TRADYTICS_API_KEY="tdy_..."
@@ -18,22 +18,18 @@ def main() -> None:
     args = parser.parse_args()
 
     client = Client()  # reads TRADYTICS_API_KEY
-    params = {"min_premium": args.min_premium}
-    if args.symbol:
-        params["symbol"] = args.symbol.upper()
-
-    print(f"Streaming options flow ({params})... Press Ctrl+C to stop.")
+    channel = f"flow:{args.symbol.upper() if args.symbol else '*'}"
+    print(f"Streaming {channel} over SSE. Press Ctrl+C to stop.")
     try:
-        for print_row in client.stream(client.options.flow, **params):
-            prem = print_row.get("premium_usd") or 0
+        for event in client.subscribe(channel):
+            order = event["data"]
+            premium = order.get("premium_usd")
+            if premium is None or premium < args.min_premium:
+                continue
             print(
-                f"{print_row.get('time', '')[:19]}  "
-                f"{print_row.get('symbol', ''):6} "
-                f"{str(print_row.get('type', '')).upper():4} "
-                f"{print_row.get('strike', ''):>7} "
-                f"{print_row.get('expiration', '')}  "
-                f"side={print_row.get('side', '-'):4}  "
-                f"${prem:,.0f}"
+                f"{order['time']}  {order['symbol']:6} {order['type'].upper():4} "
+                f"{order['strike']:>7} {order['expiry']}  "
+                f"side={order.get('side') or '-':4}  ${premium:,.0f}"
             )
     except KeyboardInterrupt:
         print("\nStopped.")
